@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>유리 기밀 문서철</title>
+<meta name="claude:search" content="A leather notebook of classified documents introducing the character Yuri from Limbus Company. Click the right side of the book to turn to the next page and the left side to go back, with a page-turning animation. Dark desk background with aged paper pages, index tabs and taped photos. Also called a flipbook or interactive page-flip viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16110e;--ink:#e9dcc6;--dim:#9c8b74;--acc:#a8262b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#1d1512;color:var(--ink);font:16px/1.5 "Nanum Myeongjo",serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:1240px;padding:18px 20px 6px;display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(22px,3.4vw,34px);line-height:1.05;font-weight:700}
+h1 small{font-family:"Nanum Pen Script",cursive;font-weight:400;color:var(--dim);font-size:.75em;margin-left:10px}
+#where{font-family:"Nanum Pen Script",cursive;font-size:22px;color:var(--dim)}
+main{width:100%;max-width:1240px;padding:0 12px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#book{position:relative;width:min(100%,calc((100vh - 170px)*1.28));aspect-ratio:1920/1500;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#book img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#book button{position:absolute;top:0;bottom:0;width:50%;border:0;background:transparent;cursor:pointer;padding:0}
+#book button:focus-visible{outline:2px solid var(--acc);outline-offset:-6px}
+#prev{left:0;cursor:w-resize}#next{right:0;cursor:e-resize}
+#book button:disabled{cursor:default}
+#hint{position:absolute;left:75%;bottom:1%;transform:translateX(-50%);font-family:"Nanum Pen Script",cursive;font-size:clamp(16px,2vw,22px);color:#f3e6cf;background:rgba(20,14,10,.72);padding:4px 14px;border-radius:20px;pointer-events:none;transition:opacity .6s}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:10px 12px 22px}
+nav button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #4a3a2e;background:#221a15;color:var(--dim);cursor:pointer}
+nav button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+nav button:focus-visible{outline:2px solid #f3e6cf;outline-offset:2px}
+#load{position:absolute;inset:auto 0 -26px 0;text-align:center;font-size:13px;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>유리 기밀 문서철 <small>Limbus Company · Bus Team Records</small></h1>
+  <div id="where">p. 01 – 02</div>
+</header>
+<main>
+  <div id="book">
+    <img id="pg" src="img/p1.jpg" alt="유리 프로필 페이지">
+    <button id="prev" aria-label="이전 장" disabled></button>
+    <button id="next" aria-label="다음 장"></button>
+    <div id="hint">책 오른쪽을 누르면 넘어가요</div>
+    <div id="load"></div>
+  </div>
+</main>
+<nav id="toc"></nav>
+<script>
+{
+const P=[['유리 프로필','p1'],['Lobotomy','p2'],['환상체','p3'],['엔케팔린','p4'],['날개','p5'],['림버스 컴퍼니','p6'],['거짓 사과, 유리','p7']];
+const NF=27, MS=38;
+const pg=document.getElementById('pg'),prev=document.getElementById('prev'),next=document.getElementById('next'),
+ where=document.getElementById('where'),toc=document.getElementById('toc'),hint=document.getElementById('hint'),load=document.getElementById('load');
+let cur=0,busy=false;
+const pad=n=>String(n).padStart(2,'0');
+const frames=[];
+const all=[];
+P.forEach((p,i)=>all.push(`img/${p[1]}.jpg`));
+for(let t=1;t<P.length;t++){frames[t]=[];for(let k=1;k<=NF;k++){const s=`img/t${t}_${pad(k)}.jpg`;frames[t].push(s);all.push(s)}}
+let done=0;
+all.forEach(s=>{const im=new Image();im.onload=im.onerror=()=>{done++;load.textContent=done<all.length?`이미지 불러오는 중 ${done} / ${all.length}`:''};im.src=s});
+toc.innerHTML=P.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+function ui(){
+  where.textContent=`p. ${pad(cur*2+1)} – ${pad(cur*2+2)}`;
+  prev.disabled=cur===0;next.disabled=cur===P.length-1;
+  pg.alt=P[cur][0]+' 페이지';
+  toc.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===cur));
+}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function play(list,end){
+  if(reduce){end();return}
+  let k=0,last=0;
+  const step=ts=>{
+    if(ts-last>=MS){last=ts;if(k<list.length){pg.src=list[k++]}else{end();return}}
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function go(d){
+  const to=cur+d;
+  if(busy||to<0||to>=P.length)return;
+  busy=true;hint.style.opacity=0;
+  const list=d>0?frames[to]:frames[cur].slice().reverse();
+  play(list,()=>{cur=to;pg.src=`img/${P[cur][1]}.jpg`;ui();busy=false});
+}
+function jump(i){
+  if(busy||i===cur)return;
+  if(Math.abs(i-cur)===1){go(i-cur);return}
+  busy=true;const d=i>cur?1:-1;
+  const run=()=>{if(cur===i){busy=false;return}
+    const to=cur+d,list=d>0?frames[to]:frames[cur].slice().reverse();
+    play(list.filter((_,j)=>j%2===0),()=>{cur=to;pg.src=`img/${P[cur][1]}.jpg`;ui();run()})};
+  hint.style.opacity=0;run();
+}
+prev.addEventListener('click',()=>go(-1));
+next.addEventListener('click',()=>go(1));
+toc.addEventListener('click',e=>{const b=e.target.closest('button');if(b)jump(+b.dataset.i)});
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1)});
+let sx=null;
+const bk=document.getElementById('book');
+bk.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+bk.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){e.preventDefault();go(dx<0?1:-1)}});
+ui();
+}
+</script>
+</body>
+</html>

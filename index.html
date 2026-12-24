@@ -31,7 +31,8 @@ nav button:focus-visible{outline:2px solid #f3e6cf;outline-offset:2px}
 #music .row{display:flex;align-items:center;gap:8px;margin-top:6px}
 #mbtn{min-width:44px;min-height:44px;border-radius:50%;border:1px solid #6b5644;background:#a8262b;color:#fff;font-size:18px;cursor:pointer}
 #mbtn:focus-visible{outline:2px solid #f3e6cf;outline-offset:2px}
-#mlab{font-size:13px;color:#cdbb9f}
+#mlab{font-size:13px;color:#cdbb9f;white-space:nowrap}
+#vol{flex:1;width:0;accent-color:#a8262b;height:44px;cursor:pointer}
 @media(max-width:600px){#music{right:8px;bottom:8px}}
 #load{position:absolute;inset:auto 0 -26px 0;text-align:center;font-size:13px;color:var(--dim)}
 </style>
@@ -107,18 +108,19 @@ bk.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches
 ui();
 }
 </script>
-<div id="music"><div id="yt"></div><div class="row"><button id="mbtn" aria-label="음악 재생">▶</button><span id="mlab">배경 음악</span></div></div>
+<div id="music"><div id="yt"></div><div class="row"><button id="mbtn" aria-label="음악 재생">▶</button><span id="mlab">배경 음악</span><input id="vol" type="range" min="0" max="100" value="50" aria-label="음량"></div></div>
 <script>
 {
 const VID='_PSjoVXFGAQ';let pl=null,on=false,wanted=false;
-const btn=document.getElementById('mbtn'),lab=document.getElementById('mlab'),box=document.getElementById('music');
+const vol=document.getElementById('vol'),btn=document.getElementById('mbtn'),lab=document.getElementById('mlab'),box=document.getElementById('music');
 const set=p=>{on=p;btn.textContent=p?'❚❚':'▶';btn.setAttribute('aria-label',p?'음악 일시정지':'음악 재생');lab.textContent=p?'재생 중':'배경 음악'};
 window.onYouTubeIframeAPIReady=()=>{pl=new YT.Player('yt',{width:240,height:200,videoId:VID,playerVars:{loop:1,playlist:VID,playsinline:1,rel:0},
- events:{onReady:()=>{pl.playVideo()},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){pl.seekTo(0);pl.playVideo();return}set(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.BUFFERING)}}})};
+ events:{onReady:()=>{pl.setVolume(+vol.value);pl.playVideo()},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){pl.seekTo(0);pl.playVideo();return}set(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.BUFFERING)}}})};
 const kick=e=>{if(e.target.closest&&e.target.closest('#mbtn'))return;if(pl&&pl.playVideo&&!on&&!stopped)pl.playVideo();else if(!pl)wanted=true;removeEventListener('pointerdown',kick,true);removeEventListener('keydown',kick,true)};
 addEventListener('pointerdown',kick,true);addEventListener('keydown',kick,true);
 let stopped=false;
 btn.addEventListener('click',()=>{if(on)stopped=true;});
+vol.addEventListener('input',()=>{if(pl&&pl.setVolume){pl.setVolume(+vol.value);if(+vol.value>0&&pl.isMuted&&pl.isMuted())pl.unMute()}});
 btn.addEventListener('click',()=>{if(!pl||!pl.playVideo){wanted=!wanted;return}on?pl.pauseVideo():pl.playVideo()});
 const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';document.body.appendChild(t);
 }

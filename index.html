@@ -6,14 +6,19 @@
 <title>유리 기밀 문서철</title>
 <meta name="claude:search" content="A leather notebook of classified documents introducing the character Yuri from Limbus Company. Click the right side of the book to turn to the next page and the left side to go back, with a page-turning animation. Dark desk background with aged paper pages, index tabs and taped photos. Also called a flipbook or interactive page-flip viewer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700&family=Nanum+Pen+Script&family=Special+Elite&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Myeongjo:wght@700&family=Nanum+Pen+Script&family=Special+Elite&family=Gaegu:wght@700&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#16110e;--ink:#e9dcc6;--dim:#9c8b74;--acc:#a8262b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:#1d1512;color:var(--ink);font:16px/1.5 "Nanum Myeongjo",serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center}
 main{width:100%;max-width:1240px;padding:2vh 12px 0;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#book{position:relative;width:min(100%,calc((100vh - 110px)*1.28));aspect-ratio:1920/1500;user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#say{min-height:58px;display:flex;align-items:center;justify-content:center;padding:10px 16px 0;font-family:'Gowun Batang',serif;font-size:clamp(17px,2.2vw,24px);color:#efe2c9;text-align:center;transition:opacity .5s;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#say.off{opacity:0}
+#say .rd{display:inline-block;background:#0d0a08;color:transparent;border-radius:2px;margin:0 1px;letter-spacing:-.1em}
+#say .cur{display:inline-block;width:2px;height:1em;background:#efe2c9;margin-left:3px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#book{position:relative;width:min(100%,calc((100vh - 170px)*1.28));aspect-ratio:1920/1500;user-select:none;-webkit-user-select:none;touch-action:pan-y}
 #book img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #book button{position:absolute;top:0;bottom:0;width:50%;border:0;background:transparent;cursor:pointer;padding:0}
 #book button:focus-visible{outline:2px solid var(--acc);outline-offset:-6px}
@@ -45,6 +50,7 @@ nav button:focus-visible{outline:2px solid #f3e6cf;outline-offset:2px}
 <body>
 
 <main>
+  <p id="say" aria-live="polite"></p>
   <div id="book">
     <img id="pg" src="img/p1.jpg" alt="유리 프로필 페이지">
     <button id="prev" aria-label="이전 장" disabled></button>
@@ -71,7 +77,22 @@ const cache={};
 all.forEach(s=>{const im=new Image();cache[s]=im;im.onload=im.onerror=()=>{done++;load.textContent=done<all.length?`이미지 불러오는 중 ${done} / ${all.length}`:''};im.src=s});
 const ready=list=>Promise.all(list.map(s=>(cache[s].decode?cache[s].decode():Promise.resolve()).catch(()=>{})));
 toc.innerHTML=P.map((p,i)=>`<button data-i="${i}">${pad(i*2+1)} ${p[0]}</button>`).join('<i>·</i>');
+
+const say=document.getElementById('say');
+const LINE=[['관리자님. ['],['■■■','rd'],[' 보고서] D-02 지부 안내자, 유리 양에 대한 보고서입니다.']];
+let typed=false,tyT=null;
+function typeLine(){
+  if(typed)return;typed=true;
+  const flat=[];LINE.forEach(([t,c])=>[...t].forEach(ch=>flat.push([ch,c])));
+  let i=0;
+  const draw=()=>{let h='',open=null;
+    for(let k=0;k<i;k++){const [ch,c]=flat[k];if(c!==open){if(open)h+='</span>';if(c)h+=`<span class="${c}">`;open=c}h+=ch}
+    if(open)h+='</span>';say.innerHTML=h+'<span class="cur"></span>'};
+  const step=()=>{i++;draw();if(i<flat.length)tyT=setTimeout(step,flat[i-1][0]==='.'?320:55)};
+  step();
+}
 function ui(){
+  say.classList.toggle('off',cur!==0);
   
   prev.disabled=cur===0;next.disabled=cur===P.length-1;
   pg.alt=P[cur][0]+' 페이지';
@@ -110,7 +131,7 @@ let sx=null;
 const bk=document.getElementById('book');
 bk.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
 bk.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){e.preventDefault();go(dx<0?1:-1)}});
-ui();
+ui();setTimeout(typeLine,600);
 }
 </script>
 <div id="music"><div id="bub">♪ 노래를 재생해 주세요!</div><div id="yt"></div><div class="row"><button id="mbtn" aria-label="음악 재생">▶</button><span id="mlab">배경 음악</span><input id="vol" type="range" min="0" max="100" value="50" aria-label="음량"></div></div>

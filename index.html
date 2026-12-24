@@ -54,7 +54,9 @@ const all=[];
 P.forEach((p,i)=>all.push(`img/${p[1]}.jpg`));
 for(let t=1;t<P.length;t++){frames[t]=[];for(let k=1;k<=NF;k++){const s=`img/t${t}_${pad(k)}.jpg`;frames[t].push(s);all.push(s)}}
 let done=0;
-all.forEach(s=>{const im=new Image();im.onload=im.onerror=()=>{done++;load.textContent=done<all.length?`이미지 불러오는 중 ${done} / ${all.length}`:''};im.src=s});
+const cache={};
+all.forEach(s=>{const im=new Image();cache[s]=im;im.onload=im.onerror=()=>{done++;load.textContent=done<all.length?`이미지 불러오는 중 ${done} / ${all.length}`:''};im.src=s});
+const ready=list=>Promise.all(list.map(s=>(cache[s].decode?cache[s].decode():Promise.resolve()).catch(()=>{})));
 toc.innerHTML=P.map((p,i)=>`<button data-i="${i}">${pad(i*2+1)} ${p[0]}</button>`).join('<i>·</i>');
 function ui(){
   
@@ -62,9 +64,8 @@ function ui(){
   pg.alt=P[cur][0]+' 페이지';
   toc.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',i===cur));
 }
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function play(list,end){
-  if(reduce){end();return}
+async function play(list,end){
+  await ready(list);
   let k=0,last=0;
   const step=ts=>{
     if(ts-last>=MS){last=ts;if(k<list.length){pg.src=list[k++]}else{end();return}}

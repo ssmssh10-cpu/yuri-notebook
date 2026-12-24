@@ -114,7 +114,11 @@ const VID='_PSjoVXFGAQ';let pl=null,on=false,wanted=false;
 const btn=document.getElementById('mbtn'),lab=document.getElementById('mlab'),box=document.getElementById('music');
 const set=p=>{on=p;btn.textContent=p?'❚❚':'▶';btn.setAttribute('aria-label',p?'음악 일시정지':'음악 재생');lab.textContent=p?'재생 중':'배경 음악'};
 window.onYouTubeIframeAPIReady=()=>{pl=new YT.Player('yt',{width:240,height:200,videoId:VID,playerVars:{loop:1,playlist:VID,playsinline:1,rel:0},
- events:{onReady:()=>{if(wanted)pl.playVideo()},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){pl.seekTo(0);pl.playVideo();return}set(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.BUFFERING)}}})};
+ events:{onReady:()=>{pl.playVideo()},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED){pl.seekTo(0);pl.playVideo();return}set(e.data===YT.PlayerState.PLAYING||e.data===YT.PlayerState.BUFFERING)}}})};
+const kick=e=>{if(e.target.closest&&e.target.closest('#mbtn'))return;if(pl&&pl.playVideo&&!on&&!stopped)pl.playVideo();else if(!pl)wanted=true;removeEventListener('pointerdown',kick,true);removeEventListener('keydown',kick,true)};
+addEventListener('pointerdown',kick,true);addEventListener('keydown',kick,true);
+let stopped=false;
+btn.addEventListener('click',()=>{if(on)stopped=true;});
 btn.addEventListener('click',()=>{if(!pl||!pl.playVideo){wanted=!wanted;return}on?pl.pauseVideo():pl.playVideo()});
 const t=document.createElement('script');t.src='https://www.youtube.com/iframe_api';document.body.appendChild(t);
 }
